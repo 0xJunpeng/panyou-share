@@ -1,0 +1,51 @@
+[package]
+name = "panyou-server"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "panyou_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "panyou-server"
+path = "src/main.rs"
+
+[[bin]]
+name = "seed"
+path = "src/bin/seed.rs"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace", "limit", "timeout"] }
+sqlx = { version = "0.8", default-features = false, features = [
+  "postgres", "runtime-tokio", "tls-rustls", "uuid", "chrono", "json",
+  "migrate", "macros"
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde", "clock"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+jsonwebtoken = "9"
+argon2 = "0.5"
+aes-gcm = "0.10"
+rand = "0.8"
+base64 = "0.22"
+sha2 = "0.10"
+thiserror = "1"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+dotenvy = "0.15"
+# 邮箱验证码：仅在配置了 SMTP_HOST 时使用真实发信；未配置则走开发模式（日志 + outbox + devCode）
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
+# 元数据填充：仅在 DOUBAN_PROVIDER=mobile/custom 时发起外部 HTTP 请求，默认内置库零网络依赖
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+strip = true

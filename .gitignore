@@ -1,0 +1,19 @@
+# 密钥与本地状态
+.env
+*.env.local
+server/.env
+server/target/
+target/
+backup/
+server/outbox/*.eml
+# 本地开发时上传的头像等文件（容器内用命名卷 uploads 持久化）
+server/uploads/
+
+# 构建产物：本地构建，不入库；部署前在 react-app 执行 npm ci && npm run build
+node_modules/
+react-app/dist/
+.DS_Store
+*.log
+preview/
+preview-react/
+.workbuddy/memory/*.tmp

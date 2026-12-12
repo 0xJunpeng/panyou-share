@@ -1,0 +1,125 @@
+name: panyou
+
+# 全部变量都带默认值：无需 .env，直接 `docker compose up -d` 即可启动。
+# 数据库默认密码为 9264Yang.；超级用户为 panyou_yang_admin，另两个角色带随机后缀，均不含 admin/root/postgres 等独立默认名。
+# 需要覆盖时在项目根目录放 .env，或直接导出同名环境变量。
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: panyou-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-panyou_yang_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-9264Yang.}
+      POSTGRES_DB: ${POSTGRES_DB:-panyou_share}
+      PG_MIGRATOR_USER: ${PG_MIGRATOR_USER:-panyou_migrator_d31664643a}
+      PG_MIGRATOR_PASSWORD: ${PG_MIGRATOR_PASSWORD:-9264Yang.}
+      PG_APP_USER: ${PG_APP_USER:-panyou_app_aa7101f423}
+      PG_APP_PASSWORD: ${PG_APP_PASSWORD:-9264Yang.}
+      TZ: Asia/Shanghai
+      PGTZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-panyou_yang_admin} -d ${POSTGRES_DB:-panyou_share}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [panyou]
+
+  api:
+    build:
+      context: ./server
+    container_name: panyou-api
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      API_PORT: 3001
+      TZ: Asia/Shanghai
+      RUST_LOG: ${RUST_LOG:-info,sqlx=warn}
+      SQLX_OFFLINE: "true"
+      DATABASE_URL: postgresql://${PG_APP_USER:-panyou_app_aa7101f423}:${PG_APP_PASSWORD:-9264Yang.}@db:5432/${POSTGRES_DB:-panyou_share}
+      MIGRATE_DATABASE_URL: postgresql://${PG_MIGRATOR_USER:-panyou_migrator_d31664643a}:${PG_MIGRATOR_PASSWORD:-9264Yang.}@db:5432/${POSTGRES_DB:-panyou_share}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173,http://localhost:5181,http://localhost:5184}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev_access_secret_please_change_later_2026}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev_refresh_secret_please_change_later_2026}
+      JWT_ACCESS_TTL_MIN: ${JWT_ACCESS_TTL_MIN:-15}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-7}
+      ARGON2_M_COST: ${ARGON2_M_COST:-19456}
+      ARGON2_T_COST: ${ARGON2_T_COST:-2}
+      ARGON2_P_COST: ${ARGON2_P_COST:-1}
+      SECRET_ENC_KEY: ${SECRET_ENC_KEY:-0123456789abcdef0123456789abcdef}
+      RATE_LIMIT_AUTH_MAX: ${RATE_LIMIT_AUTH_MAX:-30}
+      BOOTSTRAP_KEEPER_NAME: ${BOOTSTRAP_KEEPER_NAME:-keeper_dev2026}
+      BOOTSTRAP_KEEPER_PASSWORD: ${BOOTSTRAP_KEEPER_PASSWORD:-Keeper@2026}
+      # ---- 演示数据开关：生产模式自动跳过演示账号/演示资源；显式设 false 可在开发环境也保持干净 ----
+      SEED_DEMO: ${SEED_DEMO:-}
+      # ---- 邮箱验证码（未配置 SMTP_HOST 时自动进入开发模式：日志 + outbox + 接口返回 devCode）----
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@panyou.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-盘友圈}
+      MAIL_SUBJECT: ${MAIL_SUBJECT:-盘友圈邮箱验证码}
+      MAIL_OUTBOX_DIR: ${MAIL_OUTBOX_DIR:-/app/outbox}
+      # ---- 本地上传（头像）：命名卷持久化，重建容器不丢 ----
+      # 用独立变量名，避免被根目录 .env 里「本机开发用」的 UPLOAD_DIR=./uploads 覆盖
+      UPLOAD_DIR: ${UPLOAD_DIR_CONTAINER:-/app/uploads}
+      EMAIL_CODE_TTL_SEC: ${EMAIL_CODE_TTL_SEC:-600}
+      EMAIL_CODE_COOLDOWN_SEC: ${EMAIL_CODE_COOLDOWN_SEC:-60}
+      EMAIL_CODE_MAX_ATTEMPTS: ${EMAIL_CODE_MAX_ATTEMPTS:-5}
+      # ---- 发码 IP 风控：每 IP 每 IP_COOLDOWN 秒最多 1 条；IP_BAN_WINDOW 窗口内达 IP_BAN_MAX 条则短暂禁用 ----
+      EMAIL_CODE_IP_COOLDOWN_SEC: ${EMAIL_CODE_IP_COOLDOWN_SEC:-60}
+      EMAIL_CODE_IP_BAN_MAX: ${EMAIL_CODE_IP_BAN_MAX:-5}
+      EMAIL_CODE_IP_BAN_WINDOW_SEC: ${EMAIL_CODE_IP_BAN_WINDOW_SEC:-900}
+      # ---- 人机验证 ----
+      CAPTCHA_TTL_SEC: ${CAPTCHA_TTL_SEC:-120}
+      CAPTCHA_MAX_ATTEMPTS: ${CAPTCHA_MAX_ATTEMPTS:-5}
+      DEV_RETURN_CODE: ${DEV_RETURN_CODE:-true}
+      # ---- 影视元数据填充（发布资源时仅剧集/电影/综艺/动漫可用）----
+      # builtin = 内置演示库（默认，零网络依赖）；mobile = 直连豆瓣移动端（仅本地/学习用途）
+      # custom = 自建服务，需同时设置 DOUBAN_API_BASE（可选 DOUBAN_API_KEY）
+      # 容器用独立变量名，避免被根目录 .env 里「本机开发用」的 DOUBAN_PROVIDER 意外覆盖。
+      # 容器默认 builtin（合规、离线可用）；如需容器也走真实数据，设 DOUBAN_PROVIDER_CONTAINER=mobile。
+      DOUBAN_PROVIDER: ${DOUBAN_PROVIDER_CONTAINER:-builtin}
+      DOUBAN_API_BASE: ${DOUBAN_API_BASE_CONTAINER:-}
+      DOUBAN_API_KEY: ${DOUBAN_API_KEY_CONTAINER:-}
+      METADATA_RATE_MAX: ${METADATA_RATE_MAX:-30}
+    volumes:
+      - ./server/outbox:/app/outbox
+      # 头像等本地上传：命名卷（不用 bind mount，避免宿主机目录属主与容器 uid 10001 不一致导致写入失败）
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # 容器内 3001 由 web(nginx) 通过内网反代使用；宿主机映射到 3002 仅供调试，
+      # 避免与本机 `cargo run` 的 3001 端口冲突（同时跑两种模式时不会启动失败）。
+      - "127.0.0.1:3002:3001"
+    networks: [panyou]
+
+  web:
+    image: nginx:alpine
+    container_name: panyou-web
+    restart: unless-stopped
+    volumes:
+      - ./react-app/dist:/usr/share/nginx/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks: [panyou]
+
+volumes:
+  pgdata:
+  uploads:
+
+networks:
+  panyou:
+    driver: bridge
