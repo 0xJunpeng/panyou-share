@@ -16,4 +16,5 @@ react-app/dist/
 *.log
 preview/
 preview-react/
-.workbuddy/memory/*.tmp
+# 本地工作日志不入库（仅本机保留）
+.workbuddy/
