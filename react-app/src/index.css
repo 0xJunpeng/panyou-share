@@ -197,6 +197,39 @@ body {
 /* 知乎式写作模式：编辑区留白更大，正文段落间距更舒展 */
 .writing-rich p { margin: 0 0 1em; line-height: 1.9; }
 .writing-rich img { border-radius: 6px; margin: 1em 0; }
+.writing-rich h1 { font-size: 24px; font-weight: 700; margin: 1.4em 0 0.6em; }
+.writing-rich h2 { font-size: 20px; font-weight: 700; margin: 1.3em 0 0.5em; }
+.writing-rich h3 { font-size: 17px; font-weight: 700; margin: 1.2em 0 0.5em; }
+.writing-rich hr { border: none; border-top: 1px solid rgba(20,18,28,0.15); margin: 1.6em 0; }
+.writing-rich blockquote { border-left: 3px solid #d6d6d6; padding: 0.3em 0 0.3em 1em; color: #666; margin: 1em 0; }
+.writing-rich blockquote.note { border-left-color: #0066ff; background: #f5f9ff; padding: 0.8em 1em; border-radius: 0 6px 6px 0; }
+.writing-rich pre { background: #f6f6f6; border: 1px solid rgba(20,18,28,0.08); border-radius: 6px;
+  padding: 12px 14px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px; line-height: 1.6; margin: 1em 0; white-space: pre-wrap; }
+.writing-rich pre.formula { background: #fffbe8; border-color: #f0e2a8; text-align: center; font-size: 14px; }
+.writing-rich table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 13px; }
+.writing-rich td, .writing-rich th { border: 1px solid rgba(20,18,28,0.2); padding: 7px 10px; }
+.writing-rich video { max-width: 100%; border-radius: 6px; margin: 0.6em 0; }
+.writing-rich a.attach { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px;
+  border: 1px solid rgba(20,18,28,0.18); border-radius: 6px; background: #fafafa; }
+.writing-rich .toc { border: 1px solid rgba(20,18,28,0.1); border-radius: 6px; padding: 12px 16px;
+  background: #fbfbfb; margin: 0 0 1.4em; font-size: 13px; }
+.writing-rich .toc b { font-size: 13px; }
+.writing-rich .toc ul { margin: 0.5em 0 0 1.2em; list-style: decimal; }
+.writing-rich .toc li { margin: 0.2em 0; }
+.writing-rich .toc a { color: #0066ff; }
+
+/* 编辑器：更多菜单 / 表情面板 / 对话框 */
+.write-tool-menu { position: absolute; left: 8px; top: 44px; z-index: 20;
+  width: min(600px, calc(100vw - 48px)); max-height: min(560px, calc(100vh - 160px)); overflow-y: auto;
+  background: #fff; border: 1px solid rgba(20,18,28,0.12); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(18,18,18,0.12); padding-bottom: 6px; }
+.write-tool-menu .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 6px; padding: 0 6px; }
+@media (max-width: 640px) { .write-tool-menu .menu-grid { grid-template-columns: 1fr; } }
+.write-dialog-mask { position: fixed; inset: 0; z-index: 80; background: rgba(18,18,18,0.35);
+  display: grid; place-items: center; padding: 16px; }
+.write-dialog { position: relative; width: min(520px, 100%); max-height: 86vh; overflow-y: auto;
+  background: #fff; border-radius: 10px; padding: 22px 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.2); }
 
 /* ---------- 网站分享 · 写作页（知乎专栏风格） ---------- */
 .write-page { min-height: 70vh; }

@@ -180,6 +180,7 @@ export default function LinkWrite() {
               onToast={showToast}
               placeholder="写下这个网站的故事：它解决什么问题、适合谁用、有什么使用技巧…支持插图。"
               minHeight={460}
+              draftKey={editingId ? `panyou_link_draft_edit_${editingId}` : 'panyou_link_draft_new'}
             />
             <div className="mt-6 text-[11.5px] text-[#8590a6] flex flex-wrap items-center gap-3">
               <span className="flex items-center gap-1"><I name="ph:image-fill" /> 图片自动压缩至 300 KB</span>
