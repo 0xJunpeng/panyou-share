@@ -182,7 +182,6 @@ export default function RichTextEditor({
     const a = (d.a || '').trim()
     const b = (d.b || '').trim()
     if (d.kind === 'link' && a) insertHtml(`<a href="${escapeHtml(a)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b || a)}</a>`)
-    if (d.kind === 'video' && a) insertHtml(`<p><video controls preload="metadata" src="${escapeHtml(a)}" style="max-width:100%"></video></p><p><a href="${escapeHtml(a)}" target="_blank" rel="noopener noreferrer">打开视频</a></p>`)
     if (d.kind === 'formula' && a) insertHtml(`<pre class="formula">${escapeHtml(a)}</pre>`)
     if (d.kind === 'note' && a) insertHtml(`<blockquote class="note">${escapeHtml(a)}</blockquote>`)
     if (d.kind === 'attach' && a && b) insertHtml(`<p><a class="attach" href="${escapeHtml(a)}" target="_blank" rel="noopener noreferrer">📎 ${escapeHtml(b)}</a></p>`)
@@ -252,7 +251,6 @@ export default function RichTextEditor({
     { icon: 'ph:code-fill', label: '代码块', desc: '等宽字体代码', fn: () => insertHtml('<pre><code>在这里粘贴代码</code></pre>') },
     { icon: 'ph:note-fill', label: '注释', desc: '插入补充说明', fn: () => setDialog({ kind: 'note' }) },
     { icon: 'ph:table-fill', label: '表格', desc: '插入 3×3 表格', fn: () => insertHtml('<table><tbody><tr><td>列1</td><td>列2</td><td>列3</td></tr><tr><td>内容</td><td>内容</td><td>内容</td></tr><tr><td>内容</td><td>内容</td><td>内容</td></tr></tbody></table>') },
-    { icon: 'ph:video-fill', label: '视频', desc: '插入视频直链', fn: () => setDialog({ kind: 'video' }) },
     { icon: 'ph:smiley-fill', label: '表情', desc: '插入 emoji', fn: () => setEmojiOpen(v => !v) },
     { icon: 'ph:function-fill', label: '公式', desc: 'LaTeX 源码块', fn: () => setDialog({ kind: 'formula' }) },
     { icon: 'ph:paperclip-fill', label: '附件', desc: '名称 + 下载链接', fn: () => setDialog({ kind: 'attach' }) },
@@ -280,7 +278,6 @@ export default function RichTextEditor({
 
   const dialogMeta = {
     link: { title: '插入链接', fields: [['a', '链接地址', 'https://example.com'], ['b', '显示文字（可留空）', '点我访问']] },
-    video: { title: '插入视频', fields: [['a', '视频直链（mp4/webm/ogg）', 'https://example.com/video.mp4']] },
     formula: { title: '插入公式', fields: [['a', 'LaTeX 源码', 'E = mc^2']] },
     note: { title: '插入注释', fields: [['a', '注释内容', '补充说明…']] },
     attach: { title: '插入附件', fields: [['b', '附件名称', '说明文档.pdf'], ['a', '下载链接', 'https://example.com/file.pdf']] },
@@ -363,9 +360,9 @@ export default function RichTextEditor({
                 <h3 className="text-[15px] font-bold mb-3">编辑器帮助</h3>
                 <div className="text-[12px] text-[#646464] leading-relaxed space-y-2 max-h-[50vh] overflow-y-auto">
                   <p><b>基础</b>：撤销/重做、清除格式、标题、加粗、斜体、列表、链接、图片、表情。</p>
-                  <p><b>更多</b>：目录（按 H1/H2/H3 生成）、引用、分割线、代码块、注释、表格、视频直链、公式（LaTeX 源码）、附件（名称+链接）、导入 md/html/txt、Markdown 语法输入、草稿备份与恢复。</p>
+                  <p><b>更多</b>：目录（按 H1/H2/H3 生成）、引用、分割线、代码块、注释、表格、公式（LaTeX 源码）、附件（名称+链接）、导入 md/html/txt、Markdown 语法输入、草稿备份与恢复。</p>
                   <p><b>草稿</b>：开启草稿的编辑器每输入一次都会自动备份到本机浏览器；换设备或清缓存会丢失，请勿代替正式发布。</p>
-                  <p><b>安全</b>：视频使用直链而非 iframe，公式保留 LaTeX 源码，附件是普通链接；服务端会清洗脚本与危险属性。</p>
+                  <p><b>安全</b>：公式保留 LaTeX 源码，附件是普通链接；服务端会清洗脚本与危险属性。</p>
                   <p><b>快捷</b>：Ctrl/⌘ + B 加粗、+ I 斜体、+ Z 撤销、+ Enter 发布（写作页）。</p>
                 </div>
               </>
@@ -382,7 +379,6 @@ export default function RichTextEditor({
                           placeholder={ph} className="write-input mt-1.5" />}
                   </label>
                 ))}
-                {dialog.kind === 'video' && <p className="text-[11px] text-[#8590a6] -mt-1 mb-3">提示：出于安全策略，服务端不接受 iframe 嵌入，请使用 mp4 等直链。</p>}
                 {dialog.kind === 'formula' && <p className="text-[11px] text-[#8590a6] -mt-1 mb-3">提示：公式以 LaTeX 源码块保存，不会被渲染引擎处理。</p>}
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setDialog(null)} className="px-4 py-1.5 text-[12.5px] text-[#646464]">取消</button>

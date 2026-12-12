@@ -1478,6 +1478,7 @@ SELECT count(*) FROM resource_comment_likes WHERE comment_id = $1;           -- 
 | P16 | **网站分享网址改为选填** | 迁移 `0019_site_links_url_optional.sql`；`LinkReq.url` → `Option<String>` + `optional_url()` 归一；`validate()` 增「网址与正文至少一项」组合校验；`Links.jsx` `/LinksDetail.jsx` / `Home.jsx` 兼容空网址 | 留空可发布且 `url` 返回 `null`；有网址时仍严格校验并去重；空网址卡片显示「图文介绍 / 看介绍」、详情页隐藏访问按钮；仅标题的空壳请求返回 400 |
 | P17 | **同片多人上传合并 + 链接上传者** | 迁移 `0020_resource_merge.sql`（`resources.match_key`、`resource_links.uploader_id`）；`merge_key()` + 咨询锁合并分支；`RedeemLink.uploader/uploaderId`、`ResourceDto.contributors`、`/me/redemptions.links`；`update()` / `me` 只动自己链接；详情页逐条展示上传者 | 同一部片两人上传只产生一个资源且含两条链接；每条链接显示上传者；花一次积解开全部链接、重复兑换不扣分；刷新页面链接仍在；贡献者只能编辑自己的链接、看不到他人明文；不同片不误合并 |
 | P19 | **网站分享写作页（知乎风格）** | 新增 `react-app/src/pages/LinkWrite.jsx` 与 `/links/write` 路由；`Links.jsx` / `LinksDetail.jsx` 入口改为跳转写作页；`RichTextEditor` 加 `writing` 模式；`index.css` 加 `.write-*` 样式 | 顶部 sticky 发布栏、大标题输入、白纸正文区、右侧文章设置与卡片预览全部正常；发布/编辑走同一接口，编辑模式标题/网址/标签/图标/配色/正文完整回填；390/1440 两档无横向溢出；⌘/Ctrl+Enter 可发布 |
+| P20 | **编辑器工具栏全套扩展** | `RichTextEditor.jsx` 加撤销/重做/清除格式/标题/加粗/斜体/列表/链接/图片/表情快捷栏；「更多」两列菜单含目录、引用、分割线、代码块、注释、表格、公式、附件、导入、MD 语法输入、草稿备份/恢复、帮助；`mdToHtml()` 轻量转换；`index.css` 加 `.write-tool-menu` / `.write-dialog` 与块级样式 | 更多菜单 16 项一屏可见（600px 两列）；MD 输入转成 `h1/strong/em/ul` 等标签；草稿写入 localStorage 并可恢复；图片仍压到 300 KB；**不提供视频功能**（用户服务器存储有限，且不做外部直链插入）；后端清洗规则不变 |
 
 **跨阶段验收**：`cargo test` 覆盖兑换并发、签到幂等、积分不足、VIP 到期、越权访问、黑名单、最后一个管理员保护、验证码摘要与图形无明文、元数据白名单/图片域名白名单/卡片解析；`docker compose up -d` 从零启动即可完整运行；CI 校验 `types.ts` 无过期 diff（`.sqlx/` 因改用动态查询不产出，见 0.5 偏离说明）。
 
