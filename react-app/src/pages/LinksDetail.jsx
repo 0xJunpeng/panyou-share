@@ -100,7 +100,7 @@ export default function LinksDetail() {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             {d.canEdit && (
               <>
-                <button onClick={() => navigate(`/links?edit=${encodeURIComponent(d.id)}`)}
+                <button onClick={() => navigate(`/links/write?edit=${encodeURIComponent(d.id)}`)}
                   className="btn-hard bg-white px-3.5 py-2.5 text-[12.5px] font-bold flex items-center gap-1">
                   <I name="ph:pencil-fill" /> 编辑
                 </button>

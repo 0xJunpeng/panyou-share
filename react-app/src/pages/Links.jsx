@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
 import { publicApi, meApi } from '../api/public'
 import I from '../components/Icon'
-import RichTextEditor from '../components/RichTextEditor'
 
 // 后端 /links/categories 是单一数据源；这里保留同款兜底，接口失败时页面依然可用
 const FALLBACK_CATS = [
@@ -24,12 +23,7 @@ const FALLBACK_ICONS = [
 const FALLBACK_COLORS = ['#e2dbff', '#d6ff3f', '#ffd9da', '#c9f0ff', '#fff3cd', '#eef7d0', '#f1f0ec']
 const SORTS = [['created_desc', '最新分享'], ['clicks_desc', '访问最多'], ['title_asc', '名称 A–Z']]
 const PAGE_SIZE = 12
-const EMPTY_FORM = {
-  title: '', url: '', cat: 'tools', desc: '', tags: '',
-  icon: 'ph:globe-hemisphere-west-fill', color: '#e2dbff',
-}
 
-const inputCls = 'w-full border-2 border-[#14121c]/20 rounded-xl px-3.5 py-2.5 text-[13px] outline-none focus:border-[#5b3df5] bg-white'
 const hostOf = (url) => {
   if (!url) return ''
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
@@ -38,8 +32,6 @@ const hostOf = (url) => {
 export default function Links() {
   const { showToast, authed } = useStore()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const editParam = searchParams.get('edit')
   const [cats, setCats] = useState(FALLBACK_CATS)
   const [icons, setIcons] = useState(FALLBACK_ICONS)
   const [colors, setColors] = useState(FALLBACK_COLORS)
@@ -51,10 +43,6 @@ export default function Links() {
   const [kw, setKw] = useState('')
   const [sort, setSort] = useState('created_desc')
   const [page, setPage] = useState(1)
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState(EMPTY_FORM)
-  const [editingId, setEditingId] = useState('')
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -81,82 +69,13 @@ export default function Links() {
     return () => { alive = false }
   }, [cat, kw, sort, page])
 
-  // 从详情页「编辑」跳来：按 URL 里的 id 拉取原文并展开表单
-  useEffect(() => {
-    if (!editParam) return
-    let alive = true
-    publicApi.link(editParam).then(d => {
-      if (!alive || !d?.id) return
-      setForm({
-        title: d.title, url: d.url || '', cat: d.cat, desc: d.desc || '',
-        tags: (d.tags || []).join('，'), icon: d.icon, color: d.color,
-      })
-      setEditingId(d.id)
-      setShowForm(true)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }).catch(() => showToast('没有找到这个网站'))
-    return () => { alive = false }
-  }, [editParam]) // eslint-disable-line react-hooks/exhaustive-deps
-
   const doSearch = (e) => {
     e.preventDefault()
     setKw(q.trim())
     setPage(1)
   }
 
-  const setField = (key, value) => setForm(f => ({ ...f, [key]: value }))
-
-  const resetForm = () => {
-    setForm(EMPTY_FORM)
-    setEditingId('')
-    setShowForm(false)
-  }
-
-  const startEdit = (x) => {
-    setForm({
-      title: x.title, url: x.url || '', cat: x.cat, desc: x.desc || '',
-      tags: (x.tags || []).join('，'), icon: x.icon, color: x.color,
-    })
-    setEditingId(x.id)
-    setShowForm(true)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.title.trim()) { showToast('请填写网站名称'); return }
-    const noUrl = !form.url.trim()
-    const noDesc = !form.desc.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
-    if (noUrl && noDesc) { showToast('网址和详细介绍至少填一项'); return }
-    setSaving(true)
-    try {
-      const payload = {
-        title: form.title.trim(),
-        url: form.url.trim(),
-        cat: form.cat,
-        desc: form.desc.trim(),
-        tags: form.tags.split(/[,，]/).map(s => s.trim()).filter(Boolean),
-        icon: form.icon,
-        color: form.color,
-      }
-      if (editingId) await meApi.updateLink(editingId, payload)
-      else await meApi.createLink(payload)
-      showToast(editingId ? '网站信息已更新' : '分享成功，感谢上架好站')
-      resetForm()
-      if (editParam) navigate('/links', { replace: true })
-      setPage(1)
-      setKw(''); setQ('')
-      // 用当前筛选条件重新拉取，保证刚发布/编辑的条目立即可见
-      const d = await publicApi.links({ cat: 'all', sort: 'created_desc', page: 1, pageSize: PAGE_SIZE })
-      setList(d?.items || [])
-      setTotal(Number(d?.total) || 0)
-      setCat('all'); setSort('created_desc')
-    } catch (err) {
-      showToast(err?.message || '操作失败')
-    } finally {
-      setSaving(false)
-    }
-  }
+  const startEdit = (x) => navigate(`/links/write?edit=${encodeURIComponent(x.id)}`)
 
   const remove = async (x) => {
     if (!window.confirm(`确定下架「${x.title}」吗？该网址之后可以重新分享。`)) return
@@ -187,9 +106,9 @@ export default function Links() {
           <p className="text-[13.5px] text-[#14121c]/55 mt-2">看到实用的网站别私藏，丢进来大家都能用。收录 {total} 个站点，持续更新。</p>
         </div>
         {authed ? (
-          <button onClick={() => showForm && editingId ? resetForm() : setShowForm(v => !v)}
+          <button onClick={() => navigate('/links/write')}
             className="btn-hard bg-[#d6ff3f] px-5 py-3 text-[13px] font-bold flex items-center gap-2 shrink-0">
-            <I name="ph:plus-bold" /> {showForm ? '收起表单' : '分享网站'}
+            <I name="ph:plus-bold" /> 写文章分享
           </button>
         ) : (
           <button onClick={() => navigate('/login')}
@@ -198,72 +117,6 @@ export default function Links() {
           </button>
         )}
       </section>
-
-      {showForm && (
-        <form onSubmit={submit} className="hard-card p-5 sm:p-6 mt-6 page-enter">
-          <h2 className="display text-[21px] mb-4 flex items-center gap-2">
-            <I name="ph:link-fill" className="text-[#5b3df5]" /> {editingId ? '编辑网站' : '分享一个网站'}
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block text-[12.5px] font-bold">网站名称 *
-              <input className={inputCls + ' mt-1.5'} value={form.title} maxLength={80}
-                onChange={e => setField('title', e.target.value)} placeholder="例如：某某在线工具箱" />
-            </label>
-            <label className="block text-[12.5px] font-bold">网址<span className="text-[#14121c]/40 font-semibold">（选填）</span>
-              <input className={inputCls + ' mt-1.5'} value={form.url} maxLength={500} type="url"
-                onChange={e => setField('url', e.target.value)} placeholder="https://example.com，不方便公开可以留空" />
-            </label>
-            <label className="block text-[12.5px] font-bold">分类
-              <select className={inputCls + ' mt-1.5'} value={form.cat} onChange={e => setField('cat', e.target.value)}>
-                {cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
-            <label className="block text-[12.5px] font-bold">标签（逗号分隔，最多 5 个）
-              <input className={inputCls + ' mt-1.5'} value={form.tags}
-                onChange={e => setField('tags', e.target.value)} placeholder="免费，无需登录，神器" />
-            </label>
-            <div className="sm:col-span-2">
-              <div className="text-[12.5px] font-bold mb-1.5">详细介绍（支持加粗、列表、插图）</div>
-              <RichTextEditor
-                initialHtml={form.desc}
-                onChange={(html) => setField('desc', html)}
-                onToast={showToast}
-                placeholder="这个网站能干什么？写点使用心得、截图说明，像写知乎回答一样。"
-                minHeight={150}
-              />
-              <p className="text-[11px] text-[#14121c]/45 mt-1.5">图片会自动压缩到 300 KB 后随内容保存，正文最多 5000 字。</p>
-            </div>
-            <div className="sm:col-span-2">
-              <div className="text-[12.5px] font-bold">选个图标</div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {icons.map(ic => (
-                  <button key={ic} type="button" onClick={() => setField('icon', ic)}
-                    className={`w-10 h-10 rounded-xl border-2 grid place-items-center transition-transform ${form.icon === ic ? 'border-[#5b3df5] bg-[#e2dbff] -translate-y-0.5' : 'border-[#14121c]/20 bg-white hover:border-[#14121c]'}`}>
-                    <I name={ic} className="text-lg" />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="sm:col-span-2">
-              <div className="text-[12.5px] font-bold">卡片配色</div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {colors.map(c => (
-                  <button key={c} type="button" onClick={() => setField('color', c)}
-                    className={`w-10 h-10 rounded-xl border-2 transition-transform ${form.color === c ? 'border-[#5b3df5] -translate-y-0.5' : 'border-[#14121c]/20'}`}
-                    style={{ background: c }} aria-label={`配色 ${c}`} />
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="mt-5 flex justify-end gap-3">
-            <button type="button" onClick={resetForm} className="btn-hard bg-white px-5 py-2.5 text-[13px] font-bold">取消</button>
-            <button type="submit" disabled={saving}
-              className="btn-hard bg-[#14121c] text-white px-5 py-2.5 text-[13px] font-bold disabled:opacity-50">
-              {saving ? '提交中…' : editingId ? '保存修改' : '发布网站'}
-            </button>
-          </div>
-        </form>
-      )}
 
       <section className="mt-7 flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -305,8 +158,8 @@ export default function Links() {
           <p className="text-[13px] text-[#14121c]/55 mt-1.5">
             {kw ? '换个关键词试试，或者分享第一个。' : '把你常用的好网站丢进来，帮大家省点搜索时间。'}
           </p>
-          {authed && <button onClick={() => setShowForm(true)}
-            className="btn-hard bg-[#d6ff3f] px-5 py-2.5 text-[13px] font-bold inline-block mt-4">分享网站</button>}
+          {authed && <button onClick={() => navigate('/links/write')}
+            className="btn-hard bg-[#d6ff3f] px-5 py-2.5 text-[13px] font-bold inline-block mt-4">写文章分享</button>}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">

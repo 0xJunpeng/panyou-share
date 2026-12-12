@@ -12,6 +12,7 @@ import Tasks from './pages/Tasks'
 import Vip from './pages/Vip'
 import Profile from './pages/Profile'
 import Publish from './pages/Publish'
+import LinkWrite from './pages/LinkWrite'
 import Login from './pages/Login'
 import Notifications from './pages/Notifications'
 import NotificationDetail from './pages/NotificationDetail'
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/wanted" element={<Wanted />} />
         <Route path="/wanted/:id" element={<WantedDetail />} />
         <Route path="/links" element={<Links />} />
+        <Route path="/links/write" element={<LinkWrite />} />
         <Route path="/links/:id" element={<LinksDetail />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/vip" element={<Vip />} />

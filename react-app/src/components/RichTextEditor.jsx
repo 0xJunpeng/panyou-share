@@ -21,6 +21,7 @@ export default function RichTextEditor({
   placeholder = '在这里输入内容…',
   minHeight = 160,
   maxImageKB = 300, // 压缩后的目标体积，不是原图上限
+  writing = false, // 知乎式写作模式：无外框、工具栏轻量化、正文字号更大
 }) {
   const editorRef = useRef(null)
   const fileRef = useRef(null)
@@ -73,21 +74,32 @@ export default function RichTextEditor({
     insertFile(img.getAsFile())
   }
 
+  const btnCls = writing
+    ? 'h-8 min-w-8 px-2 rounded-md text-[12.5px] text-[#646464] hover:bg-[#f2f2f2] hover:text-[#14121c]'
+    : `min-w-[30px] h-[30px] px-2 rounded-lg border-2 border-[#14121c] bg-white text-[12px] hover:bg-[#d6ff3f]`
+  const imgBtnCls = writing
+    ? 'h-8 px-2.5 rounded-md text-[12.5px] text-[#646464] hover:bg-[#f2f2f2] hover:text-[#14121c] flex items-center gap-1'
+    : 'h-[30px] px-2.5 rounded-lg border-2 border-[#14121c] bg-[#e2dbff] text-[12px] font-bold flex items-center gap-1 hover:bg-[#d6ff3f]'
+
   return (
-    <div className="rich-editor border-2 border-[#14121c] rounded-xl overflow-hidden bg-white">
-      <div className="flex flex-wrap items-center gap-1 p-2 border-b-2 border-[#14121c] bg-[#f7f5ef]">
+    <div className={writing ? 'rich-editor bg-white' : 'rich-editor border-2 border-[#14121c] rounded-xl overflow-hidden bg-white'}>
+      <div className={writing
+        ? 'sticky top-0 z-10 flex flex-wrap items-center gap-0.5 py-2 border-b border-[#14121c]/8 bg-white'
+        : 'flex flex-wrap items-center gap-1 p-2 border-b-2 border-[#14121c] bg-[#f7f5ef]'}>
         {TOOLS.map(t => (
           <button key={t.cmd} type="button" title={t.title} onClick={() => exec(t.cmd)}
-            className={`min-w-[30px] h-[30px] px-2 rounded-lg border-2 border-[#14121c] bg-white text-[12px] hover:bg-[#d6ff3f] ${t.cls}`}>
+            className={`${btnCls} ${t.cls}`}>
             {t.label}
           </button>
         ))}
         <button type="button" title="插入图片" onClick={() => fileRef.current?.click()}
-          className="h-[30px] px-2.5 rounded-lg border-2 border-[#14121c] bg-[#e2dbff] text-[12px] font-bold flex items-center gap-1 hover:bg-[#d6ff3f]">
+          className={imgBtnCls}>
           <I name="ph:image-fill" /> 插图
         </button>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={insertImage} />
-        <span className="ml-auto text-[10.5px] text-[#14121c]/40 pr-1">图片 ≤ {maxImageKB} KB</span>
+        <span className={writing
+          ? 'ml-auto text-[11px] text-[#14121c]/35 pr-1'
+          : 'ml-auto text-[10.5px] text-[#14121c]/40 pr-1'}>图片 ≤ {maxImageKB} KB</span>
       </div>
       <div
         ref={editorRef}
@@ -97,7 +109,9 @@ export default function RichTextEditor({
         onInput={emit}
         onBlur={emit}
         onPaste={onPaste}
-        className="notice-rich px-3.5 py-3 text-[13px] leading-relaxed outline-none focus:bg-[#fffdf5]"
+        className={writing
+          ? 'notice-rich writing-rich px-0.5 py-5 text-[15px] leading-[1.9] text-[#2b2b2b] outline-none min-h-[420px]'
+          : 'notice-rich px-3.5 py-3 text-[13px] leading-relaxed outline-none focus:bg-[#fffdf5]'}
         style={{ minHeight }}
       />
     </div>
