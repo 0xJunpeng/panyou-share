@@ -1364,7 +1364,7 @@ SELECT count(*) FROM resource_comment_likes WHERE comment_id = $1;           -- 
 |---|---|---|---|
 | `db` | postgres:16-alpine | 容器 5432；宿主仅 `127.0.0.1:5433` 可选 | 命名卷 `pgdata`；不对公网暴露 |
 | `api` | 自建（rust:1.100-slim-bookworm 构建 → debian:bookworm-slim 运行） | 容器 3001；宿主 `127.0.0.1:3002` 调试 | 依赖 db healthcheck；非 root（UID 10001）运行；不与宿主机 `cargo run` 的 3001 冲突；命名卷 `uploads` 挂到 `/app/uploads` 存头像 |
-| `web` | nginx:alpine | 宿主 8080 → 容器 80 | 托管 `react-app/dist`；`/api` 反代 api:3001 |
+| `web` | 自建（node:20-alpine 构建 → nginx:alpine 运行，P18） | 宿主 8080 → 容器 80 | 构建阶段在容器内 `npm ci && npm run build`，运行镜像只含 `dist` + nginx 配置；宿主机不再挂载 `dist`，`/api` 反代 api:3001 |
 
 - 同一内部网络，`db` 不对外；`TZ=Asia/Shanghai`，DB `timezone=UTC`，日期字段由应用层按站点时区计算。
 - **compose 中所有变量均为 `${VAR:-默认值}`**：不带 `.env` 执行 `docker compose up -d` 即可启动，数据库默认密码 `<本地数据库口令>`；需要覆盖时放 `.env` 或导出环境变量。详见 6.5.1。

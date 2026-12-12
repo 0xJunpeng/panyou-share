@@ -31,17 +31,15 @@
 前置条件：Docker 20.10+ 与 Docker Compose v2。
 
 ```bash
-# 1. 构建后端镜像并启动全部服务
-docker compose build api
+# 1. 构建镜像（后端 + 前端）并启动全部服务
+docker compose build
 docker compose up -d
 
-# 2. 浏览器打开
+# 2. 浏览器打开（前端在容器内完成构建，宿主机不需要 Node 环境）
 open http://localhost:8080
 ```
 
-数据库迁移由 `sqlx::migrate!` 在 API 启动时自动执行（迁移文件只增不改）。`db` 健康检查通过后 `api` 才会启动。
-
-> 前端静态文件由 nginx 直接挂载 `react-app/dist`，仓库**不含构建产物**，首次拉取后必须先执行下面的前端构建，否则页面为空。
+前端构建在 `web` 镜像内完成：`node:20-alpine` 阶段执行 `npm ci && npm run build`，最终镜像只保留 `nginx` 与编译后的 `dist`，源码、`node_modules` 与 npm 缓存均不进入运行镜像（也无需挂载宿主机 `dist`）。数据库迁移由 `sqlx::migrate!` 在 API 启动时自动执行（迁移文件只增不改）；`db` 健康检查通过后 `api` 才会启动。
 
 ### 方式二：本地开发
 
@@ -58,10 +56,15 @@ cargo run            # 监听 3001
 
 ## 前端构建
 
+生产 / Compose 模式下无需手动构建，`docker compose build` 会在容器内完成，并只把 `dist` 拷入 nginx 镜像。
+
+仅在本地开发或调试构建产物时才需要：
+
 ```bash
 cd react-app
 npm ci
-npm run build        # 产物写入 react-app/dist，nginx 容器会直接读取
+npm run build        # 产物写入 react-app/dist（仓库不跟踪该目录）
+npm run preview      # 本地预览构建结果
 ```
 
 ## 端口与容器
@@ -123,7 +126,9 @@ docker exec -it panyou-db psql -U <POSTGRES_USER> -d panyou_share
 │   ├── src/components/         # 通用组件
 │   ├── src/api/                # API 客户端（401 自动刷新重试）
 │   ├── public/assets/img/      # 静态图片
-│   └── dist/                   # 构建产物（不入库）
+│   ├── Dockerfile              # 多阶段构建：node 编译 → nginx 仅保留 dist
+│   └── dist/                   # 本地构建产物（不入库；容器内重新生成）
+├── .dockerignore               # web 构建上下文：只放行 react-app/ 与 nginx 配置
 └── .env.example                # 全量配置模板（仅占位值）
 ```
 
