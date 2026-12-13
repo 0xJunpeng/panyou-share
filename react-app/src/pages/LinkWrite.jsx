@@ -127,8 +127,6 @@ export default function LinkWrite() {
   const cat = cats.find(c => c.id === form.cat)
   const selectedIcon = form.icon
   const selectedColor = form.color
-  const wordLimit = 5000
-
   return (
     <div className="write-page -mt-1">
       {/* 顶部写作栏：知乎写作页那种窄条 + 发布动作 */}
@@ -185,7 +183,7 @@ export default function LinkWrite() {
             <div className="mt-6 text-[11.5px] text-[#8590a6] flex flex-wrap items-center gap-3">
               <span className="flex items-center gap-1"><I name="ph:image-fill" /> 图片自动压缩至 300 KB</span>
               <span>·</span>
-              <span>正文最多 {wordLimit} 字</span>
+              <span>正文字数不限</span>
               <span>·</span>
               <span>重复查看不扣积分，网址可留空</span>
             </div>

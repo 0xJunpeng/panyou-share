@@ -278,9 +278,7 @@ fn validate(body: LinkReq) -> AppResult<Fields> {
         ));
     }
     let desc = sanitize_html(&desc_raw);
-    if plain_text(&desc).chars().count() > 5_000 {
-        return Err(AppError::Validation("简介正文请控制在 5000 字以内".into()));
-    }
+    // 正文字数不设上限；仅保留 800 KB 原始 HTML 的请求体保护（见上方 desc_raw.len()）
     // 没有网址、也没有正文，就只剩一个标题，对读者没有意义
     if url.is_none() && plain_text(&desc).trim().is_empty() {
         return Err(AppError::Validation(
