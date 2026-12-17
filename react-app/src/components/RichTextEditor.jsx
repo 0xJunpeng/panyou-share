@@ -193,7 +193,7 @@ export default function RichTextEditor({
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    if (file.size > 2 * 1024 * 1024) { toastRef.current?.('导入文件请控制在 2 MB 以内'); return }
+    if (file.size > 20 * 1024 * 1024) { toastRef.current?.('导入文件请控制在 20 MB 以内'); return }
     try {
       const text = await file.text()
       insertHtml(file.name.toLowerCase().endsWith('.html') ? text : mdToHtml(text))

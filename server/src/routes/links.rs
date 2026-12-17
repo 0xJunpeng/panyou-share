@@ -272,13 +272,13 @@ fn validate(body: LinkReq) -> AppResult<Fields> {
         return Err(AppError::Validation("分类不存在".into()));
     }
     let desc_raw = body.desc.unwrap_or_default().trim().to_string();
-    if desc_raw.len() > 800_000 {
+    // 正文不限制字数；20 MB 仅作极端请求体保护（与 Axum 24 MB / nginx 25 MB 层层对齐）
+    if desc_raw.len() > 20 * 1024 * 1024 {
         return Err(AppError::Validation(
-            "简介过长（含图片）请控制在 800 KB 以内，图片建议先压缩".into(),
+            "正文过长，请控制在 20 MB 以内".into(),
         ));
     }
     let desc = sanitize_html(&desc_raw);
-    // 正文字数不设上限；仅保留 800 KB 原始 HTML 的请求体保护（见上方 desc_raw.len()）
     // 没有网址、也没有正文，就只剩一个标题，对读者没有意义
     if url.is_none() && plain_text(&desc).trim().is_empty() {
         return Err(AppError::Validation(

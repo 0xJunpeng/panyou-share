@@ -24,6 +24,7 @@ use axum::{
     routing::{delete, get, patch, post},
     Json, Router,
 };
+use axum::extract::DefaultBodyLimit;
 use chrono::Utc;
 use serde_json::{json, Value};
 use sqlx::{PgPool, Postgres, Transaction};
@@ -149,7 +150,10 @@ pub fn router(st: AppState) -> Router {
         .nest("/api/v1", api)
         .layer(middleware::from_fn_with_state(st.clone(), auth_mw))
         .layer(middleware::from_fn_with_state(st.clone(), rate_limit_mw))
-        .layer(RequestBodyLimitLayer::new(4 * 1024 * 1024))
+        // Json extractor 自带 2 MB 默认上限，必须用 DefaultBodyLimit 显式覆盖；
+        // 24 MB：给 20 MB 富文本正文留 JSON 转义/表单开销。
+        .layer(DefaultBodyLimit::max(24 * 1024 * 1024))
+        .layer(RequestBodyLimitLayer::new(25 * 1024 * 1024))
         .layer(TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, Duration::from_secs(20)))
         .layer(TraceLayer::new_for_http())
         .layer(cors)
